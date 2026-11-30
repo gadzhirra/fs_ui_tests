@@ -3,7 +3,6 @@ from playwright.sync_api import Page, expect
 import re
 
 from page.base_page import BasePage
-from page.login_page import LoginPage
 from page.search_results_page import SearchResultsPage
 
 

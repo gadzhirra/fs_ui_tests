@@ -1,4 +1,41 @@
-```
+# Python
 __pycache__/
-*.pyc
-```
+*.py[cod]
+*$py.class
+*.pyo
+.pytest_cache/
+.cache/
+
+# Virtual env
+venv/
+.venv/
+env/
+
+# Coverage
+.coverage
+htmlcov/
+coverage.xml
+
+# Test artifacts
+*.png
+screenshots/
+allure-results/
+allure-report/
+test_results/
+*.html
+*.xml
+
+# Secrets
+.env
+.env.local
+*.secret
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.code-workspace
+
+# OS
+.DS_Store
+Thumbs.db

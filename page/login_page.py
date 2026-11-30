@@ -67,7 +67,8 @@ class LoginPage(BasePage):
         """Проверяет плашку бана на 15 минут после неправильных попыток"""
         expect(self.invalid_password_15min_ban).to_be_visible(timeout=15000)
 
-    def wait_for_successful_login(self) -> None:
+    def wait_for_successful_login(self) -> "MainPage":
         """Ожидает возврат на основной сайт после успешной авторизации."""
-        self.page.wait_for_url(f"{self.base_url}**", timeout=self.timeout_ms)
-        self.page.screenshot(path="screenshot.png")
+        from page.main_page import MainPage
+        self.page.wait_for_url(re.compile(r"fstravel\.com"), timeout=self.timeout_ms)
+        return MainPage(self.page, self.base_url, self.timeout_ms)

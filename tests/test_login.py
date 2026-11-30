@@ -56,6 +56,8 @@ def test_login_valid(main_page: MainPage, settings: Settings):
     login_page = main_page.open_login()
     login_page.login(settings.email, settings.password)
     login_page.wait_for_successful_login()
+
+    main_page = login_page.wait_for_successful_login()
     main_page.open_profile()
 
     # expect(main_page.profile_icon).to_be_visible(timeout=10000)
