@@ -2,8 +2,8 @@ from playwright.sync_api import Page, expect
 
 import re
 
+from page import LoginPage
 from page.base_page import BasePage
-from page.search_results_page import SearchResultsPage
 
 
 class MainPage(BasePage):
@@ -22,7 +22,7 @@ class MainPage(BasePage):
         # Поисковая форма
         self.hero_heading = page.get_by_role("heading", name="Умный выбор для яркого отдыха")
         self.tours_tab = page.get_by_role("tab", name="Туры").first
-        self.hotels_tab = page.get_by_role("tab", name="Отели").first
+        self.hotels_tab = page.get_by_role("tab", name="Отели", exact=True).first
         self.exotic_tours_tab = page.get_by_role("tab", name="Экс. туры").first
         self.departure_input = page.get_by_role("textbox", name="Откуда")
         self.destination_input = page.get_by_role("textbox", name="Город, отель или страна")
@@ -49,28 +49,30 @@ class MainPage(BasePage):
         self.page.wait_for_url(re.compile(r"auth2\.fstravel\.com.*"), timeout=self.timeout_ms)
         return LoginPage(self.page, self.base_url, self.timeout_ms)
 
-    def search_tours(self) -> SearchResultsPage:
-        """Запускает поиск туров с параметрами по умолчанию на форме."""
-        self.search_button.click()
-        self.page.wait_for_url(re.compile(r"searchtours"), timeout=self.timeout_ms)
-        return SearchResultsPage(self.page, self.base_url, self.timeout_ms)
-
     def switch_to_hotels_tab(self) -> "MainPage":
-        """Переключает форму поиска на вкладку «Отели»."""
-        self.hotels_tab.click()
+        for _ in range(3):
+            self.hotels_tab.click()
+            try:
+                expect(self.hotels_tab).to_have_attribute("aria-selected", "true", timeout=2000)
+                return self
+            except AssertionError:
+                self.page.wait_for_timeout(500)
+        expect(self.hotels_tab).to_have_attribute("aria-selected", "true")  # финальное падение с понятным логом
         return self
+
+    def assert_hotels_tab_active(self) -> None:
+        expect(self.hotels_tab).to_have_attribute("aria-selected", "true")
+        expect(self.tours_tab).to_have_attribute("aria-selected", "false")
+
+    def search_hotels(self) -> None:
+        self.search_button.click()
+        expect(self.page).to_have_url(re.compile(r"searchhotel"))
 
     def switch_to_tours_tab(self) -> "MainPage":
         """Переключает форму поиска на вкладку «Туры»."""
         self.tours_tab.click()
         return self
 
-    def open_popular_destination_turkey(self) -> SearchResultsPage:
-        """Открывает страницу поиска туров в Турцию из блока популярных направлений."""
-        self.turkey_destination.scroll_into_view_if_needed()
-        self.turkey_destination.click()
-        self.page.wait_for_url(re.compile(r"searchtours"), timeout=self.timeout_ms)
-        return SearchResultsPage(self.page, self.base_url, self.timeout_ms)
 
     def open_profile(self) -> None:
         """Открывает профиль авторизованного пользователя."""
@@ -92,3 +94,6 @@ class MainPage(BasePage):
     def assert_profile_icon_visible(self) -> None:
         """Проверяет видимость иконки входа в профиль (десктопная вёрстка)."""
         expect(self.profile_icon).to_be_visible()
+
+    def assert_switch_to_hotel_works(self) -> None:
+        expect(self.page).to_have_url(f"{self.base_url.rstrip('/')}/searchhotel")

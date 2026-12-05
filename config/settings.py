@@ -12,6 +12,7 @@ class Settings:
 
     base_url: str
     auth_url: str
+    hotel_url: str
     email: str
     password: str
     invalid_email: str
@@ -32,6 +33,7 @@ def get_settings() -> Settings:
     return Settings(
         base_url=os.getenv("BASE_URL").rstrip("/") + "/",
         auth_url=os.getenv("AUTH_URL"),
+        hotel_url=os.getenv("HOTEL_URL"),
         email=os.getenv("EMAIL"),
         password=os.getenv("PASSWORD"),
         invalid_email=os.getenv("INVALID_EMAIL"),

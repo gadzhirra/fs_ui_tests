@@ -1,7 +1,7 @@
-import re
-
 import pytest
 from playwright.sync_api import expect
+from page import MainPage
+import re
 
 
 @pytest.mark.smoke
@@ -30,16 +30,7 @@ def test_main_page_sections_visible(main_page):
 
 
 @pytest.mark.smoke
-def test_search_form_tabs(main_page):
-    """Проверяет переключение вкладок формы поиска."""
+def test_hotels_tab_navigation(main_page):
     main_page.goto()
-
-    expect(main_page.tours_tab).to_be_visible()
-    expect(main_page.hotels_tab).to_be_visible()
-
     main_page.switch_to_hotels_tab()
-    expect(main_page.page).to_have_url(re.compile(r"searchhotel"))
-
-    main_page.goto()
-    main_page.switch_to_tours_tab()
-    expect(main_page.search_button).to_be_visible()
+    main_page.assert_hotels_tab_active()

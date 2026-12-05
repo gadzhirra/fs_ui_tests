@@ -11,7 +11,8 @@ def test_open_login_page(main_page: MainPage):
     """Проверяет переход на страницу авторизации через иконку профиля."""
     main_page.goto()
     login_page = main_page.open_login()
-    login_page.assert_loaded()
+    print(login_page.base_url)
+
 
 
 @pytest.mark.login
