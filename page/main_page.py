@@ -1,4 +1,5 @@
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, expect, TimeoutError as PWTimeout
+
 
 import re
 
@@ -43,11 +44,25 @@ class MainPage(BasePage):
         self.hero_heading.wait_for(state="visible", timeout=self.timeout_ms)
         return self
 
-    def open_login(self) -> LoginPage:
-        """Переходит на страницу входа через иконку профиля."""
-        self.profile_icon.click()
-        self.page.wait_for_url(re.compile(r"auth2\.fstravel\.com.*"), timeout=self.timeout_ms)
-        return LoginPage(self.page, self.base_url, self.timeout_ms)
+    def open_login(self) -> "LoginPage":
+        """Переходит на страницу входа. Учитывает открытие auth2 в popup."""
+        # Попытка №1 — popup
+        try:
+            with self.page.context.expect_page(timeout=3000) as popup_info:
+                self.profile_icon.click()
+            target = popup_info.value
+        except PWTimeout:
+            # Попытка №2 — навигация в текущем фрейме
+            self.profile_icon.click()
+            target = self.page
+
+        target.wait_for_load_state("domcontentloaded")
+        target.wait_for_url(
+            re.compile(r"https://auth2\.fstravel\.com/login"),
+            timeout=self.timeout_ms,
+            wait_until="domcontentloaded",  # SPA-страница не всегда доходит до load
+        )
+        return LoginPage(target, self.base_url, self.timeout_ms)
 
     def switch_to_hotels_tab(self) -> "MainPage":
         for _ in range(3):
@@ -73,14 +88,13 @@ class MainPage(BasePage):
         self.tours_tab.click()
         return self
 
-
-    def open_profile(self) -> None:
-        """Открывает профиль авторизованного пользователя."""
+    def open_profile(self) -> "ProfilePage":
         self.profile_icon.click()
         expect(self.profile_link).to_be_visible(timeout=self.timeout_ms)
         self.profile_link.click()
         self.wait_for_dom()
-        print(self.get_current_url())
+        from page.profile_page import ProfilePage
+        return ProfilePage(self.page, self.base_url, self.timeout_ms)
 
 
     def assert_main_page_loaded(self) -> None:

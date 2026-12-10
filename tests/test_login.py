@@ -5,14 +5,23 @@ from config.settings import Settings
 from page.main_page import MainPage
 
 
+
 @pytest.mark.smoke
 @pytest.mark.login
-def test_open_login_page(main_page: MainPage):
-    """Проверяет переход на страницу авторизации через иконку профиля."""
-    main_page.goto()
-    login_page = main_page.open_login()
-    print(login_page.base_url)
+def test_open_login_page(main_page):
+    login_page = main_page.goto().open_login()
+    login_page.assert_loaded()
 
+
+@pytest.mark.login
+@pytest.mark.auth_required
+def test_login_valid(auth_page, settings):
+    """Успешный вход: идём уже с auth_state, проверяем профиль."""
+    main = MainPage(auth_page, settings.base_url, settings.default_timeout_ms).goto()
+    profile = main.open_profile()
+    profile.assert_loaded().assert_email(settings.email)
+    profile.logout()
+    expect(auth_page.locator("div.profile-menu__icon-wrapper .account-icon")).to_be_visible()
 
 
 @pytest.mark.login
@@ -46,20 +55,7 @@ def test_login_invalid_password(main_page: MainPage, settings: Settings):
     # Обычная ошибка "Неверный пароль" может исчезнуть или смениться на бан
     login_page.assert_invalid_password_15minban()
 
-@pytest.mark.login
-@pytest.mark.auth_required
-def test_login_valid(main_page: MainPage, settings: Settings):
-    """Проверяет успешный вход и доступ к профилю пользователя."""
-    if not settings.has_valid_credentials:
-        pytest.skip("Для теста нужны EMAIL и PASSWORD в .env")
 
-    main_page.goto()
-    login_page = main_page.open_login()
-    login_page.login(settings.email, settings.password)
-    login_page.wait_for_successful_login()
-
-    main_page = login_page.wait_for_successful_login()
-    main_page.open_profile()
 
     # expect(main_page.profile_icon).to_be_visible(timeout=10000)
 

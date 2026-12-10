@@ -68,7 +68,11 @@ class LoginPage(BasePage):
         expect(self.invalid_password_15min_ban).to_be_visible(timeout=15000)
 
     def wait_for_successful_login(self) -> "MainPage":
-        """Ожидает возврат на основной сайт после успешной авторизации."""
         from page.main_page import MainPage
-        self.page.wait_for_url(re.compile(r"fstravel\.com"), timeout=self.timeout_ms)
+        # self.page — это popup (или он же, если навигация в текущем фрейме)
+        self.page.wait_for_url(
+            re.compile(r"^https://(www\.)?fstravel\.com"),
+            timeout=self.timeout_ms,
+            wait_until="domcontentloaded",
+        )
         return MainPage(self.page, self.base_url, self.timeout_ms)

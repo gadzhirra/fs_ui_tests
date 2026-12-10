@@ -1,8 +1,11 @@
-import re
+from __future__ import annotations
+
 from pathlib import Path
 
+import re
+
 import pytest
-from playwright.sync_api import Browser, BrowserContext, Page, Playwright, sync_playwright
+from playwright.sync_api import Browser, BrowserContext, Page, Playwright, sync_playwright, TimeoutError as PWTimeout
 
 from config.settings import Settings, get_settings
 from page.main_page import MainPage
@@ -21,6 +24,41 @@ def _block(route, request):
         route.abort()
     else:
         route.continue_()
+
+
+
+@pytest.fixture(scope="session")
+def auth_state(browser: Browser, settings: Settings) -> str:
+    if not settings.has_valid_credentials:
+        pytest.skip("Нужны EMAIL и PASSWORD в .env")
+
+    ctx = _make_context(browser, settings)
+    page = ctx.new_page()
+    page.goto(settings.base_url)
+
+    login_page = MainPage(page, settings.base_url, settings.default_timeout_ms).goto().open_login()
+    popup = login_page.page                     # auth2 popup
+    login_page.login(settings.email, settings.password)
+
+    # 1) popup должен вернуться на fstravel.com (oidc callback → fstravel.com)
+    popup.wait_for_url(
+        re.compile(r"^https://(www\.)?fstravel\.com"),
+        timeout=settings.default_timeout_ms,
+        wait_until="domcontentloaded",
+    )
+
+    # 2) дать popup закрыться и главной подхватить сессию
+    try:
+        popup.wait_for_event("close", timeout=7000)
+    except PWTimeout:
+        pass
+    page.wait_for_timeout(1500)
+
+    AUTH_STATE.parent.mkdir(exist_ok=True)
+    ctx.storage_state(path=str(AUTH_STATE))
+    ctx.close()
+    return str(AUTH_STATE)
+
 
 
 def _make_context(browser: Browser, settings: Settings, storage_state=None,
@@ -137,3 +175,20 @@ def api(pw: Playwright, settings: Settings):
     )
     yield ctx
     ctx.dispose()
+
+
+
+
+def pytest_configure(config):
+    for m in ("smoke", "login", "registration", "profile",
+              "search", "mobile", "api", "regression"):
+        config.addinivalue_line("markers", m)
+
+def _screenshot_on_fail(request, page):
+    rep = getattr(request.node, "rep_call", None)
+    if rep is not None and rep.failed and not page.is_closed():
+        ARTIFACTS.mkdir(exist_ok=True)
+        try:
+            page.screenshot(path=str(ARTIFACTS / f"{request.node.name}.png"), full_page=True)
+        except Exception:
+            pass
